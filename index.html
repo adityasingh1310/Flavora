@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crave - Premium Recipes</title>
+  
+  <!-- SEO Best Practices -->
+  <meta name="description" content="Discover premium, carefully curated recipes to satisfy your cravings. Search, filter, and save your favorite dishes!">
+  
+  <!-- Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Navigation -->
+  <nav class="navbar">
+    <div class="logo">
+      <i class="bi bi-egg-fried"></i> Crave.
+    </div>
+    <div class="nav-links">
+      <a href="#" class="active">Discover</a>
+      <a href="#">Categories</a>
+      <a href="#">My Favorites</a>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <header class="hero">
+    <div class="hero-content">
+      <h1>What are you craving today?</h1>
+      <p>Discover mouth-watering recipes curated for you.</p>
+      
+      <div class="search-container">
+        <i class="bi bi-search search-icon"></i>
+        <input type="text" id="searchInput" placeholder="Search for recipes (e.g., Salmon, Cake)...">
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    
+    <!-- Filters -->
+    <section class="filters-section">
+      <div class="filter-chips" id="filterChips">
+        <button class="chip active" data-category="All">All Recipes</button>
+        <!-- Categories rendered via JS -->
+      </div>
+    </section>
+
+    <!-- Recipe Grid -->
+    <section class="recipe-grid" id="recipeGrid">
+      <!-- Cards rendered via JS -->
+    </section>
+    
+    <!-- Empty State -->
+    <div id="emptyState" class="empty-state hidden">
+      <i class="bi bi-emoji-frown"></i>
+      <h2>No recipes found</h2>
+      <p>Try adjusting your search or filters.</p>
+    </div>
+
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
