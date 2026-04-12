@@ -1,164 +1,104 @@
-// Global Recipe Data Array
 let recipesData = [];
 
-// DOM Elements
 const recipeGrid = document.getElementById('recipeGrid');
 const searchInput = document.getElementById('searchInput');
 const filterChips = document.getElementById('filterChips');
 const emptyState = document.getElementById('emptyState');
+const sortSelect = document.getElementById('sortSelect');
 
-// Local Storage functionality for Likes
-const getLikedRecipes = () => {
-  const saved = localStorage.getItem('craveLikedRecipes');
-  return saved ? JSON.parse(saved) : [];
-};
+/* THEME */
+const themeToggle = document.getElementById('themeToggle');
 
-const toggleLikeStorage = (id) => {
-  let likedIds = getLikedRecipes();
-  if (likedIds.includes(id)) {
-    likedIds = likedIds.filter(likedId => likedId !== id);
+const applyTheme = (theme) => {
+  if (theme === 'light') {
+    document.body.classList.add('light-mode');
+    themeToggle.innerHTML = '<i class="bi bi-sun"></i>';
   } else {
-    likedIds.push(id);
+    document.body.classList.remove('light-mode');
+    themeToggle.innerHTML = '<i class="bi bi-moon"></i>';
   }
-  localStorage.setItem('craveLikedRecipes', JSON.stringify(likedIds));
-  return likedIds.includes(id);
 };
 
-// Render function
+themeToggle.addEventListener('click', () => {
+  const isLight = document.body.classList.contains('light-mode');
+  const newTheme = isLight ? 'dark' : 'light';
+  localStorage.setItem('theme', newTheme);
+  applyTheme(newTheme);
+});
+
+applyTheme(localStorage.getItem('theme') || 'dark');
+
+/* FILTER + SORT */
+let currentCategory = 'All';
+let currentSearch = '';
+let currentSort = 'default';
+
 const renderRecipes = (recipes) => {
   recipeGrid.innerHTML = '';
-  const likedIds = getLikedRecipes();
 
   if (recipes.length === 0) {
     emptyState.classList.remove('hidden');
-  } else {
-    emptyState.classList.add('hidden');
-    recipes.forEach(recipe => {
-      const isLiked = likedIds.includes(recipe.id);
-      const iconClass = isLiked ? 'bi-heart-fill' : 'bi-heart';
-      const likeBtnClass = isLiked ? 'like-btn liked' : 'like-btn';
-
-      const card = document.createElement('article');
-      card.className = 'recipe-card';
-      card.innerHTML = `
-        <div class="card-image-wrapper">
-          <span class="category-tag">${recipe.category}</span>
-          <button class="${likeBtnClass}" data-id="${recipe.id}" aria-label="Like recipe">
-            <i class="bi ${iconClass}"></i>
-          </button>
-          <img src="${recipe.image}" alt="${recipe.title}" class="card-image" loading="lazy">
-        </div>
-        <div class="card-content">
-          <h3 class="recipe-title">${recipe.title}</h3>
-          <div class="recipe-meta">
-            <span class="meta-item"><i class="bi bi-clock"></i> ${recipe.time}</span>
-            <span class="meta-item"><i class="bi bi-fire"></i> <span class="like-count" data-count="${recipe.likes}">${recipe.likes + (isLiked ? 1 : 0)}</span> likes</span>
-          </div>
-        </div>
-      `;
-      recipeGrid.appendChild(card);
-    });
+    return;
   }
+
+  emptyState.classList.add('hidden');
+
+  recipes.forEach(r => {
+    recipeGrid.innerHTML += `
+      <div class="recipe-card">
+        <img src="${r.image}">
+        <h3>${r.title}</h3>
+        <p>${r.time} • ${r.likes} likes</p>
+      </div>
+    `;
+  });
 };
 
-// Search & Filter Logic
-let currentCategory = 'All';
-let currentSearch = '';
-
 const filterAndRender = () => {
-  const filtered = recipesData.filter(recipe => {
-    const matchesCategory = currentCategory === 'All' || recipe.category === currentCategory;
-    const matchesSearch = recipe.title.toLowerCase().includes(currentSearch);
-    return matchesCategory && matchesSearch;
+  let filtered = recipesData.filter(r => {
+    return (
+      (currentCategory === 'All' || r.category === currentCategory) &&
+      r.title.toLowerCase().includes(currentSearch)
+    );
   });
+
+  if (currentSort === 'time-low') {
+    filtered.sort((a, b) => parseInt(a.time) - parseInt(b.time));
+  } else if (currentSort === 'time-high') {
+    filtered.sort((a, b) => parseInt(b.time) - parseInt(a.time));
+  } else if (currentSort === 'likes-high') {
+    filtered.sort((a, b) => b.likes - a.likes);
+  }
+
   renderRecipes(filtered);
 };
 
-// Render Filter Chips dynamically
-const renderFilters = () => {
-  const categories = ['All', ...new Set(recipesData.map(r => r.category))];
-  
-  filterChips.innerHTML = ''; // Clear chips
-  categories.forEach(category => {
-    const btn = document.createElement('button');
-    btn.className = `chip ${category === currentCategory ? 'active' : ''}`;
-    btn.setAttribute('data-category', category);
-    btn.textContent = category === 'All' ? 'All Recipes' : category;
-    filterChips.appendChild(btn);
-  });
-};
-
-// API Fetch & Initialization
-const initAPI = async () => {
-  try {
-    // Show a loading state conceptually
-    recipeGrid.innerHTML = '<p style="text-align:center; width:100%; grid-column: 1 / -1; color: var(--text-muted); font-size: 1.2rem;">Loading premium recipes...</p>';
-    
-    // Fetch data from TheMealDB API
-    const res = await fetch('https://www.themealdb.com/api/json/v1/1/search.php?s=');
-    const data = await res.json();
-    
-    if (data.meals) {
-      // Map API data to our structure
-      recipesData = data.meals.map(meal => ({
-        id: parseInt(meal.idMeal),
-        title: meal.strMeal,
-        category: meal.strCategory,
-        time: Math.floor(Math.random()*(45 - 15 + 1) + 15) + " min", 
-        likes: Math.floor(Math.random()*800) + 50,
-        image: meal.strMealThumb
-      }));
-      
-      renderFilters();
-      filterAndRender();
-    } else {
-      recipesData = [];
-      filterAndRender();
-    }
-  } catch (error) {
-    console.error("Error fetching recipes: ", error);
-    recipeGrid.innerHTML = '<p style="text-align:center; width:100%; grid-column: 1 / -1; color: var(--accent); font-size: 1.2rem;">Failed to load recipes. Please try again later.</p>';
-  }
-};
-
-// Event Listeners
+/* EVENTS */
 searchInput.addEventListener('input', (e) => {
   currentSearch = e.target.value.toLowerCase();
   filterAndRender();
 });
 
-filterChips.addEventListener('click', (e) => {
-  if (e.target.classList.contains('chip')) {
-    document.querySelectorAll('.chip').forEach(chip => chip.classList.remove('active'));
-    e.target.classList.add('active');
-    
-    currentCategory = e.target.getAttribute('data-category');
-    filterAndRender();
-  }
+sortSelect.addEventListener('change', (e) => {
+  currentSort = e.target.value;
+  filterAndRender();
 });
 
-recipeGrid.addEventListener('click', (e) => {
-  const likeBtn = e.target.closest('.like-btn');
-  if (likeBtn) {
-    const id = parseInt(likeBtn.getAttribute('data-id'));
-    const isNowLiked = toggleLikeStorage(id);
-    
-    // Update button visual state
-    const icon = likeBtn.querySelector('i');
-    const likeCountSpan = likeBtn.closest('.recipe-card').querySelector('.like-count');
-    const baseCount = parseInt(likeCountSpan.getAttribute('data-count'));
+/* API */
+const initAPI = async () => {
+  const res = await fetch('https://www.themealdb.com/api/json/v1/1/search.php?s=');
+  const data = await res.json();
 
-    if (isNowLiked) {
-      likeBtn.classList.add('liked');
-      icon.classList.replace('bi-heart', 'bi-heart-fill');
-      likeCountSpan.textContent = baseCount + 1;
-    } else {
-      likeBtn.classList.remove('liked');
-      icon.classList.replace('bi-heart-fill', 'bi-heart');
-      likeCountSpan.textContent = baseCount;
-    }
-  }
-});
+  recipesData = data.meals.map(meal => ({
+    id: meal.idMeal,
+    title: meal.strMeal,
+    category: meal.strCategory,
+    time: Math.floor(Math.random()*30 + 15) + " min",
+    likes: Math.floor(Math.random()*500),
+    image: meal.strMealThumb
+  }));
 
-// Start API fetch on DOM Load
+  filterAndRender();
+};
+
 document.addEventListener('DOMContentLoaded', initAPI);
